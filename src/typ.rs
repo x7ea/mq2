@@ -30,7 +30,6 @@ impl Expr {
         }
         macro_rules! mono {
             ($name: expr, $args: expr, $body: expr) => {{
-                (ctx.local.var.clear(), ctx.local.scope.clear());
                 let (ret, ir) = $body.infer(ctx)?;
                 let var = {
                     let args = remap!($args, |x| x.infer(ctx));
@@ -69,14 +68,15 @@ impl Expr {
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
                     let name = name.as_variable().ok_or(Err::Invalid)?;
                     let typ = transaction!(ctx.local, {
+                        (ctx.local.var.clear(), ctx.local.scope.clear());
                         for arg in &args {
                             let name = arg.as_variable().ok_or(Err::Invalid)?;
                             let typ = Type::Variable(ctx.local.idx);
                             bind!(name.clone(), typ.clone());
                             ctx.local.idx += 1;
                         }
-                        mono!(name, args, *value)?
-                    });
+                        mono!(name, args, *value)
+                    })?;
                     bind!(name.clone(), typ);
                     expr.infer(ctx)?
                 }),
