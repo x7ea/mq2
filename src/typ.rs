@@ -28,6 +28,13 @@ impl Expr {
                 let id = ctx.local.var.len();
                 ctx.local.var.push(typ.clone());
                 ctx.local.scope.insert($name, (typ, id));
+                id.to_string()
+            }};
+        }
+        macro_rules! block {
+            ($a: expr, $b: expr) => {{
+                let (ret, b_ir) = $b.infer(ctx)?;
+                (ret, IR::Block(vec![$a, b_ir]))
             }};
         }
         match self.clone() {
@@ -50,17 +57,17 @@ impl Expr {
             },
             Expr::Let(name, value, expr) => match *name.clone() {
                 Expr::Variable(name) => transaction!(ctx.local.var, {
-                    bind!(name, value.infer(ctx)?);
-                    expr.infer(ctx)?
+                    let (typ, ir) = value.infer(ctx)?;
+                    block!(IR::Store(bind!(name, typ), ptr!(ir)), expr)
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
                     let name = query!(*name, Variable)?;
                     let typ = transaction!(ctx.local, {
                         let (ret, ir) = value.infer(ctx)?;
-                        let unifier = |(x, _)| x.unify(&mut ctx.local);
+                        let unifier = |(x, _): (Type, _)| x.unify(&mut ctx.local);
                         let args = map!(remap!(args, |x| x.infer(ctx)), unifier);
                         let func = {
-                            let lower = |(id, typ)| (id.to_string(), typ.lower());
+                            let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
                             Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
                         };
                         Type::Function(Box::new(ret), args)
