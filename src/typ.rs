@@ -63,7 +63,7 @@ impl Expr {
                             Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
                         };
                         ctx.code.insert(name.clone(), func);
-                        Type::Function(Box::new(ret), args)
+                        Type::Function(name.clone(), Box::new(ret), args)
                     })?;
                     bind!(name.clone(), typ);
                     expr.infer(ctx)?
