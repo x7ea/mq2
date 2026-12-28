@@ -1,3 +1,5 @@
+use clap::builder::Str;
+
 use crate::*;
 
 impl Expr {
@@ -11,7 +13,7 @@ impl Expr {
         Ok(Assembly::new(IndexSet::new(), map!(ctx.code, |(_, x)| x), abi).emit())
     }
 
-    fn infer(&self, ctx: &mut Context) -> Result<Type, CompileError> {
+    fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), CompileError> {
         macro_rules! query {
             ($bind: expr, $key: ident) => {
                 match $bind {
@@ -29,8 +31,8 @@ impl Expr {
             }};
         }
         match self {
-            Expr::Integer(_) => Ok(Type::Integer),
-            Expr::Float(_) => Ok(Type::Float),
+            Expr::Integer(i) => Ok((Type::Integer, IR::Integer(i))),
+            Expr::Float(i) => Ok((Type::Float, IR::Float(i))),
             Expr::Add(n, m) => {
                 let n = n.infer(ctx)?;
                 let m = m.infer(ctx)?;
@@ -53,8 +55,13 @@ impl Expr {
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
                     let name = query!(*name, Variable)?;
                     let typ = transaction!(ctx.local, {
-                        let ret = value.infer(ctx)?;
-                        let args = remap!(args, |x| Ok(x.infer(ctx)?.unify(&mut ctx.local)));
+                        let (ret, ir) = value.infer(ctx)?;
+                        let unifier = |(x, _)| x.unify(&mut ctx.local);
+                        let args = map!(remap!(args, |x| x.infer(ctx)), unifier);
+                        let func = {
+                            let lower = |(id, typ)| (id.to_string(), typ.lower());
+                            Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
+                        };
                         Type::Function(Box::new(ret), args)
                     })?;
                     bind!(name, typ);
@@ -92,7 +99,7 @@ impl Type {
 }
 
 impl Type {
-    fn to_basic(&self) -> BasicType {
+    fn lower(&self) -> BasicType {
         match self {
             Type::Float => BasicType::Float,
             _ => BasicType::Integer,
