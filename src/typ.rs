@@ -1,7 +1,8 @@
 use crate::*;
+type Err = CompileError;
 
 impl Expr {
-    pub fn compile(&self, abi: ABIConfig) -> Result<String, CompileError> {
+    pub fn compile(&self, abi: ABIConfig) -> Result<String, Err> {
         let mut ctx = Context::default();
         let entry_point = {
             let main = Expr::Apply(var!("main"), vec![]);
@@ -11,7 +12,7 @@ impl Expr {
         Ok(Assembly::new(IndexSet::new(), map!(ctx.code, |(_, x)| x), abi).emit())
     }
 
-    fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), CompileError> {
+    fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), Err> {
         macro_rules! bind {
             ($name: expr, $typ: expr) => {{
                 let typ = $typ.clone();
@@ -41,7 +42,7 @@ impl Expr {
                     Ok((typ.clone(), IR::Load(name.to_string())))
                 }
                 Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
-                None => Err(CompileError::Undefined(name)),
+                None => Err(Err::Undefined(name)),
             },
             Expr::Let(name, value, expr) => match *name.clone() {
                 Expr::Variable(name) => transaction!(ctx.local.var, {
@@ -49,10 +50,10 @@ impl Expr {
                     block!(IR::Store(bind!(name, typ), ptr!(ir)), expr)
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
-                    let name = name.as_variable().ok_or(CompileError::Invalid)?;
+                    let name = name.as_variable().ok_or(Err::Invalid)?;
                     let typ = transaction!(ctx.local, {
                         for arg in &args {
-                            let name = arg.as_variable().ok_or(CompileError::Invalid)?;
+                            let name = arg.as_variable().ok_or(Err::Invalid)?;
                             let typ = Type::Variable(ctx.local.idx);
                             bind!(name.clone(), typ.clone());
                             ctx.local.idx += 1;
@@ -76,7 +77,7 @@ impl Expr {
             },
             Expr::Apply(func, args) => {
                 let (Type::Function(name, ret, params), func_ir) = func.infer(ctx)? else {
-                    return Err(CompileError::Invalid);
+                    return Err(Err::Invalid);
                 };
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
@@ -110,7 +111,7 @@ impl Expr {
 }
 
 impl Type {
-    fn equal(&self, other: Type, ctx: &mut Lexical) -> Result<Type, CompileError> {
+    fn equal(&self, other: Type, ctx: &mut Lexical) -> Result<Type, Err> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
             (Type::Variable(n), Type::Variable(m)) if n == m => Ok(other),
@@ -118,7 +119,7 @@ impl Type {
                 ctx.bind.insert(n.to_string(), typ.clone());
                 Ok(typ.clone())
             }
-            (n, m) => Err(CompileError::Mismatch(n.clone(), m.clone())),
+            (n, m) => Err(Err::Mismatch(n.clone(), m.clone())),
         }
     }
 
@@ -146,7 +147,7 @@ impl Type {
 macro_rules! transaction {
     ($ctx: expr, $inner_process: block) => {{
         let temp = $ctx.clone();
-        let ret = (|| Ok::<_, CompileError>($inner_process))();
+        let ret = (|| Ok::<_, Err>($inner_process))();
         $ctx = temp;
         ret
     }};
