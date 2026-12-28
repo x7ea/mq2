@@ -45,7 +45,7 @@ pub enum Type {
     Any,
     Integer,
     Float,
-    Function(Box<Type>, Vec<Type>),
+    Function(String, Box<Type>, Vec<Type>),
     Variable(usize),
 }
 
