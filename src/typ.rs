@@ -91,6 +91,7 @@ impl Expr {
                     .all(|((n, _), m)| n.equal(m, &mut ctx.local).is_ok())
                 {
                     let args = map!(args, |(x, _)| x.unify(&mut ctx.local));
+                    dbg!(args);
                 }
                 todo!()
             }
