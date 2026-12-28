@@ -27,20 +27,17 @@ pub enum Expr {
 pub struct Context {
     local: Lexical,
     code: Map<Frame>,
-    used: Map<Type>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct Lexical {
     var: Vec<Type>,
-    lib: Map<Type>,
     bind: Map<Type>,
     scope: Map<(Type, usize)>,
     idx: usize,
 }
 
 type Map<T> = IndexMap<String, T>;
-type Define = IndexMap<(String, usize), Vec<(Vec<String>, Expr)>>;
 
 #[derive(Clone, Debug)]
 pub enum Type {
