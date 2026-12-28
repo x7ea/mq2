@@ -110,6 +110,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "either"
+version = "1.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -144,6 +150,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
 
 [[package]]
+name = "itertools"
+version = "0.10.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b0fd2260e829bddf4cb6ea802289de2f86d6a7a690192fbe91b3f46e0f2c8473"
+dependencies = [
+ "either",
+]
+
+[[package]]
 name = "mq"
 version = "0.1.0"
 dependencies = [
@@ -152,6 +167,7 @@ dependencies = [
  "indexmap",
  "serde",
  "toml",
+ "unwrap-enum",
 ]
 
 [[package]]
@@ -167,6 +183,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "quasiquote"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d7f3e24436387bc9ee9963246739f2a851d9ca85ed73a2c5b878bf908e9b34d"
+dependencies = [
+ "proc-macro2",
+ "quasiquote-proc-macro",
+ "quote",
+]
+
+[[package]]
+name = "quasiquote-proc-macro"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79bc0a2b2a185610156579070227676cf31d6282045d01273bbfc65804df6022"
+dependencies = [
+ "itertools",
+ "proc-macro2",
+ "quote",
 ]
 
 [[package]]
@@ -289,6 +327,27 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unwrap-enum"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5639235db46432e23bff2caf3a02096d9a801c99560198f3edba4edf8d015a5"
+dependencies = [
+ "unwrap-enum-proc-macro",
+]
+
+[[package]]
+name = "unwrap-enum-proc-macro"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5771812808a3442129fa6c692ecb4ae77e690b530598854af2be0fda01657a94"
+dependencies = [
+ "proc-macro2",
+ "quasiquote",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "utf8parse"

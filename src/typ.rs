@@ -12,14 +12,6 @@ impl Expr {
     }
 
     fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), CompileError> {
-        macro_rules! query {
-            ($bind: expr, $class: ident, $key: ident) => {
-                match $bind {
-                    $class::$key(value) => Ok(value),
-                    _ => Err(CompileError::Undefined(String::from(stringify!($key)))),
-                }
-            };
-        }
         macro_rules! bind {
             ($name: expr, $typ: expr) => {{
                 let typ = $typ.clone();
@@ -59,7 +51,7 @@ impl Expr {
                     block!(IR::Store(bind!(name, typ), ptr!(ir)), expr)
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
-                    let name = query!(*name, Expr, Variable)?;
+                    let name = name.as_variable().ok_or(CompileError::Invalid)?;
                     let typ = transaction!(ctx.local, {
                         let (ret, ir) = value.infer(ctx)?;
                         let args = {
@@ -73,7 +65,7 @@ impl Expr {
                         ctx.code.insert(name.clone(), func);
                         Type::Function(Box::new(ret), args)
                     })?;
-                    bind!(name, typ);
+                    bind!(name.clone(), typ);
                     expr.infer(ctx)?
                 }),
                 _ => todo!(),
