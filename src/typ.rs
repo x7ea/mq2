@@ -24,7 +24,7 @@ impl Expr {
             ($name: expr, $typ: expr) => {{
                 let typ = $typ.clone();
                 let id = ctx.local.var.len();
-                ctx.local.var.push(typ);
+                ctx.local.var.push(typ.clone());
                 ctx.local.scope.insert($name, (typ, id));
             }};
         }
