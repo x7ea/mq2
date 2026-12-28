@@ -52,6 +52,7 @@ pub enum Type {
 
 #[derive(Clone, Debug)]
 pub enum CompileError {
+    Shortage(usize, usize),
     Undefined(String),
     Mismatch(Type, Type),
     Unknown(Type),
