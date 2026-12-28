@@ -64,13 +64,13 @@ impl Expr {
                     let name = query!(*name, Variable)?;
                     let typ = transaction!(ctx.local, {
                         let (ret, ir) = value.infer(ctx)?;
-                        let unifier = |(x, _): (Type, _)| x.unify(&mut ctx.local);
-                        let args = map!(remap!(args, |x| x.infer(ctx)), unifier);
+                        let args = remap!(args, |x| x.infer(ctx));
+                        let args = map!(args, |(x, _)| x.unify(&mut ctx.local));
                         let func = {
                             let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
                             Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
                         };
-                        ctx.code.insert(name, func);
+                        ctx.code.insert(name.clone(), func);
                         Type::Function(Box::new(ret), args)
                     })?;
                     bind!(name, typ);
