@@ -83,9 +83,8 @@ impl Expr {
                 _ => todo!(),
             },
             Expr::Apply(func, args) => {
-                let (Type::Function(name, ret, params), func_ir) = func.infer(ctx)? else {
-                    return Err(Err::Invalid);
-                };
+                let (typ, func_ir) = func.infer(ctx)?;
+                let (name, ret, params) = typ.as_function().ok_or(Err::Invalid)?;
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
                 let args_ir: Vec<(BasicType, IR)> = map!(args, lower);
@@ -99,9 +98,9 @@ impl Expr {
                 let check = |x: Type| x.unify(&mut ctx.local);
                 let generic = map!(iter!(params).filter(Type::is_variable), check);
                 if generic.is_empty() {
-                    return Ok((*ret, IR::Call(ptr!(func_ir), args_ir)));
+                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
                 }
-                let (params, body) = ctx.template[&name].clone();
+                let (params, body) = ctx.template[name].clone();
                 let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
                 let _typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
@@ -111,7 +110,7 @@ impl Expr {
                     }
                     mono!(name, params, body)
                 })?;
-                Ok((*ret, IR::Call(ptr!(IR::Load(name)), args_ir)))
+                Ok((*ret.clone(), IR::Call(ptr!(IR::Load(name)), args_ir)))
             }
         }
     }
