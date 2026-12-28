@@ -9,10 +9,10 @@ pub struct Assembly {
 
 #[derive(new, Clone, Debug, Default)]
 pub struct Frame {
-    pub name: String,
-    pub argc: usize,
-    pub var: Scope,
-    pub body: IR,
+    name: String,
+    argc: usize,
+    var: Scope,
+    body: IR,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
