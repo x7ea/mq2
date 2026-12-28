@@ -89,14 +89,14 @@ impl Expr {
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
                 let args_ir: Vec<(BasicType, IR)> = map!(args, lower);
 
-                let check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
-                if let Some(err) = iter!(args).zip(params.clone()).find_map(check) {
+                if let Some(err) = iter!(args)
+                    .zip(params.clone())
+                    .find_map(|((n, _), m)| n.equal(m, &mut ctx.local).err())
+                {
                     return Err(err);
                 }
-                let generic_args = {
-                    let args = iter!(params).filter(|typ| typ.is_variable());
-                    map!(args, |x| x.unify(&mut ctx.local))
-                };
+                let generic_args = map!(iter!(params).filter(|typ| typ.is_variable()), |x| x
+                    .unify(&mut ctx.local));
                 if generic_args.is_empty() {
                     Ok((*ret, IR::Call(ptr!(func_ir), args_ir)))
                 } else {
