@@ -71,9 +71,8 @@ impl Expr {
                 _ => todo!(),
             },
             Expr::Apply(func, args) => {
-                let (Type::Function(ret, params), func_ir) = func.infer(ctx)? else {
-                    return Err(CompileError::Invalid);
-                };
+                let (typ, func_ir) = func.infer(ctx)?;
+                let (ret, params) = typ.as_function().ok_or(CompileError::Invalid)?;
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
                 let args_ir: Vec<(BasicType, IR)> = map!(args, lower);
@@ -92,10 +91,13 @@ impl Expr {
 
                 let typ = map!(generic_args, |typ| asm!("_{typ:?}")).concat();
 
+                func.as_variable();
+
                 let func = {
                     let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
                     Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
                 };
+
                 dbg!(args);
                 todo!()
             }
