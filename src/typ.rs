@@ -39,12 +39,12 @@ impl Expr {
                 n.equal(m, &mut ctx.local)
             }
             Expr::Variable(name) => match ctx.local.scope.get(name) {
-                Some((typ, _)) => Ok(typ.clone()),
+                Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
                 None => {
                     let typ = Type::Variable(ctx.local.idx);
                     bind!(name.clone(), typ.clone());
                     ctx.local.idx += 1;
-                    Ok(typ)
+                    self.infer(ctx)
                 }
             },
             Expr::Let(name, value, expr) => match *name.clone() {
