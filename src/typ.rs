@@ -8,7 +8,7 @@ impl Expr {
             Expr::Let(ptr!(main), ptr!(self), ptr!(main))
         };
         entry_point.infer(&mut ctx)?;
-        Ok(Assembly::new(vec![], map!(ctx.code, |(_, x)| x), abi).emit())
+        Ok(Assembly::new(IndexSet::new(), map!(ctx.code, |(_, x)| x), abi).emit())
     }
 
     fn infer(&self, ctx: &mut Context) -> Result<Type, CompileError> {
