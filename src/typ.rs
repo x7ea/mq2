@@ -9,7 +9,7 @@ impl Expr {
             Expr::Let(ptr!(main), ptr!(self), ptr!(main))
         };
         entry_point.infer(&mut ctx)?;
-        Ok(Assembly::new(IndexSet::new(), map!(ctx.code, |(_, x)| x), abi).emit())
+        Ok(Assembly::new(IndexSet::new(), map!(ctx.define, |(_, x)| x), abi).emit())
     }
 
     fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), Err> {
@@ -67,8 +67,8 @@ impl Expr {
                             let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
                             Frame::new(name.clone(), var.len(), count!(ctx.local.var, lower), ir)
                         };
-                        ctx.code.insert(name.clone(), func);
-                        ctx.def.insert(name.clone(), (args, *value));
+                        ctx.define.insert(name.clone(), func);
+                        ctx.template.insert(name.clone(), (args, *value));
                         Type::Function(name.clone(), Box::new(ret), var)
                     })?;
                     bind!(name.clone(), typ);
@@ -97,14 +97,14 @@ impl Expr {
                 }
                 let mangle = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
 
-                let mut proto = ctx.code[&name].clone();
+                let mut proto = ctx.define[&name].clone();
                 proto.name = mangle.clone();
                 for ((var, _), (typ, _)) in
                     proto.var.clone().as_slice()[..proto.argc].iter().zip(args)
                 {
                     proto.var[var] = typ.lower();
                 }
-                ctx.code.insert(mangle.clone(), proto);
+                ctx.define.insert(mangle.clone(), proto);
                 Ok((*ret, IR::Call(ptr!(IR::Load(mangle)), args_ir)))
             }
         }
