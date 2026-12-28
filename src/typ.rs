@@ -87,8 +87,6 @@ impl Expr {
                 let (name, ret, params) = typ.as_function().ok_or(Err::Invalid)?;
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
-                let args_ir: Vec<(BasicType, IR)> = map!(args, lower);
-
                 if let Some(err) = iter!(args)
                     .zip(params.clone())
                     .find_map(|((n, _), m)| n.equal(m, &mut ctx.local).err())
@@ -97,10 +95,10 @@ impl Expr {
                 }
                 let check = |x: Type| x.unify(&mut ctx.local);
                 let generic = map!(iter!(params).filter(Type::is_variable), check);
+                let args_ir: Vec<(BasicType, IR)> = map!(args, lower);
                 if generic.is_empty() {
                     return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
                 }
-
                 let (params, body) = ctx.template[name].clone();
                 let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
                 let _typ = transaction!(ctx.local, {
