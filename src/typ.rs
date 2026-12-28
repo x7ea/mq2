@@ -47,7 +47,8 @@ impl Expr {
                         Frame::new($name.clone(), var.len(), count!(ctx.local.var, lower), ir)
                     };
                     ctx.define.insert($name.clone(), func);
-                    ret
+                    ctx.template.insert($name.clone(), ($args, $body));
+                    Type::Function($name.clone(), Box::new(ret), var)
                 })
             }};
         }
@@ -74,26 +75,7 @@ impl Expr {
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
                     let name = name.as_variable().ok_or(Err::Invalid)?;
-                    let typ = transaction!(ctx.local, {
-                        for arg in &args {
-                            let name = arg.as_variable().ok_or(Err::Invalid)?;
-                            let typ = Type::Variable(ctx.local.idx);
-                            bind!(name.clone(), typ.clone());
-                            ctx.local.idx += 1;
-                        }
-                        let (ret, ir) = value.infer(ctx)?;
-                        let var = {
-                            let args = remap!(args, |x| x.infer(ctx));
-                            map!(args, |(x, _)| x.unify(&mut ctx.local))
-                        };
-                        let func = {
-                            let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
-                            Frame::new(name.clone(), var.len(), count!(ctx.local.var, lower), ir)
-                        };
-                        ctx.define.insert(name.clone(), func);
-                        ctx.template.insert(name.clone(), (args, *value));
-                        Type::Function(name.clone(), Box::new(ret), var)
-                    })?;
+                    let typ = mono!(name, args, *value)?;
                     bind!(name.clone(), typ);
                     expr.infer(ctx)?
                 }),
