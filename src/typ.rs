@@ -64,8 +64,10 @@ impl Expr {
                     let name = query!(*name, Variable)?;
                     let typ = transaction!(ctx.local, {
                         let (ret, ir) = value.infer(ctx)?;
-                        let args = remap!(args, |x| x.infer(ctx));
-                        let args = map!(args, |(x, _)| x.unify(&mut ctx.local));
+                        let args = {
+                            let args = remap!(args, |x| x.infer(ctx));
+                            map!(args, |(x, _)| x.unify(&mut ctx.local))
+                        };
                         let func = {
                             let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
                             Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
