@@ -100,8 +100,8 @@ impl Expr {
                 if generic_args.is_empty() {
                     Ok((*ret, IR::Call(ptr!(func_ir), args_ir)))
                 } else {
-                    let name = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
                     let (args, body) = ctx.template[&name].clone();
+                    let name = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
                     let _ret = mono!(name, args, body);
                     Ok((*ret, IR::Call(ptr!(IR::Load(name)), args_ir)))
                 }
