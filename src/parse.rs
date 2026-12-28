@@ -41,13 +41,9 @@ impl Expr {
 
 impl Type {
     pub fn parse(src: &str) -> Result<Type, ParseError> {
-        let is_class = |s: &str| s.chars().next().is_some_and(char::is_uppercase);
         match src.trim() {
             "Int" => Ok(Type::Integer),
             "Float" => Ok(Type::Float),
-            "Str" => Ok(Type::String),
-            "None" => Ok(Type::None),
-            name if is_class(name) => Ok(Type::Class(name.to_owned())),
             src => Err(ParseError::Unknown(src.to_owned())),
         }
     }
