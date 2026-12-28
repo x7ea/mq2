@@ -83,7 +83,7 @@ impl Expr {
                     return Err(err);
                 }
                 let generic_args = {
-                    let args = iter!(params).filter(|typ| query!(typ, Type, Variable).is_ok());
+                    let args = iter!(params).filter(|typ| typ.is_variable());
                     map!(args, |x| x.unify(&mut ctx.local))
                 };
                 if generic_args.is_empty() {
