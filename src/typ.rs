@@ -51,6 +51,12 @@ impl Expr {
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
                     let name = name.as_variable().ok_or(CompileError::Invalid)?;
                     let typ = transaction!(ctx.local, {
+                        for arg in &args {
+                            let name = arg.as_variable().ok_or(CompileError::Invalid)?;
+                            let typ = Type::Variable(ctx.local.idx);
+                            bind!(name.clone(), typ.clone());
+                            ctx.local.idx += 1;
+                        }
                         let (ret, ir) = value.infer(ctx)?;
                         let args = {
                             let args = remap!(args, |x| x.infer(ctx));
