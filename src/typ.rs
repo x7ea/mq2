@@ -56,7 +56,7 @@ impl Expr {
                         let args = remap!(args, |x| Ok(x.infer(ctx)?.unify(ctx)));
                         Type::Function(Box::new(ret), args)
                     })?;
-                    ctx.local.scope.insert(name, typ.clone());
+                    bind!(name, typ.clone());
                     expr.infer(ctx)?
                 }),
                 _ => todo!(),
@@ -95,42 +95,6 @@ impl Type {
         match self {
             Type::Float => BasicType::Float,
             _ => BasicType::Integer,
-        }
-    }
-
-    fn unify(&self, other: &Type) -> Result<Type, CompileError> {
-        match (self, other) {
-            (Type::Any, Type::Any) => Err(CompileError::Unknown(other.clone())),
-            (Type::Any, typ) | (typ, Type::Any) => Ok(typ.clone()),
-            (n, m) if n == m => Ok(n.clone()),
-            (n, m) => Err(CompileError::Mismatch(n.clone(), m.clone())),
-        }
-    }
-
-    fn mangle(&self) -> String {
-        match (asm!("{:.1}", asm!("{self:?}")), self) {
-            (marker, Type::Function(typ)) => marker + &typ.mangle(),
-            (marker, Type::Class(name) | Type::Phantom(name)) => asm!("{marker}{name}"),
-            (marker, Type::Array(typ, len)) => asm!("{marker}{len}") + &typ.mangle(),
-            (marker, _) => marker,
-        }
-    }
-}
-
-impl PartialEq for Type {
-    fn eq(&self, other: &Type) -> bool {
-        match (self, other) {
-            (Type::Integer, Type::Integer)
-            | (Type::Bool, Type::Bool)
-            | (Type::String, Type::String)
-            | (Type::Float, Type::Float)
-            | (Type::Phantom(_), Type::Phantom(_))
-            | (Type::None, Type::None) => true,
-            (Type::Any, _) | (_, Type::Any) => true,
-            (Type::Class(n), Type::Class(m)) => n == m,
-            (Type::Function(n), Type::Function(m)) => n == m,
-            (Type::Array(n, i), Type::Array(m, j)) => n == m && i == j,
-            _ => false,
         }
     }
 }
