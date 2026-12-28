@@ -11,7 +11,7 @@ use serde::Deserialize;
 use std::fs::{File, read_to_string};
 use std::process::exit;
 use std::{io::Write, path::Path, thread::Builder};
-use unwrap_enum::EnumAs;
+use unwrap_enum::{EnumAs, EnumIs};
 
 #[derive(Clone, Debug, EnumAs)]
 pub enum Expr {
@@ -40,7 +40,7 @@ pub struct Lexical {
 
 type Map<T> = IndexMap<String, T>;
 
-#[derive(Clone, Debug, EnumAs)]
+#[derive(Clone, Debug, EnumIs)]
 pub enum Type {
     Any,
     Integer,
