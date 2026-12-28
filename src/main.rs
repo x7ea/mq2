@@ -40,7 +40,7 @@ pub struct Lexical {
 
 type Map<T> = IndexMap<String, T>;
 
-#[derive(Clone, Debug, EnumIs)]
+#[derive(Clone, Debug, EnumIs, EnumAs)]
 pub enum Type {
     Any,
     Integer,
