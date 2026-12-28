@@ -97,10 +97,10 @@ impl Expr {
                 }
                 let check = |x: Type| x.unify(&mut ctx.local);
                 let generic = map!(iter!(params).filter(Type::is_variable), check);
-
                 if generic.is_empty() {
                     return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
                 }
+
                 let (params, body) = ctx.template[name].clone();
                 let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
                 let _typ = transaction!(ctx.local, {
