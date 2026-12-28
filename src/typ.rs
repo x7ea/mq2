@@ -71,7 +71,7 @@ impl Expr {
                 _ => todo!(),
             },
             Expr::Apply(func, args) => {
-                let (Type::Function(ret, params), func_ir) = func.infer(ctx)? else {
+                let (Type::Function(name, ret, params), func_ir) = func.infer(ctx)? else {
                     return Err(CompileError::Invalid);
                 };
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
@@ -89,16 +89,17 @@ impl Expr {
                 if generic_args.is_empty() {
                     return Ok((*ret, IR::Call(ptr!(func_ir), args_ir)));
                 }
+                let mangle = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
 
-                let typ = map!(generic_args, |typ| asm!("_{typ:?}")).concat();
-
-                let func = {
-                    let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
-                    Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
-                };
-
-                dbg!(args);
-                todo!()
+                let mut proto = ctx.code[&name].clone();
+                proto.name = mangle.clone();
+                for ((var, _), (typ, _)) in
+                    proto.var.clone().as_slice()[..proto.argc].iter().zip(args)
+                {
+                    proto.var[var] = typ.lower();
+                }
+                ctx.code.insert(mangle.clone(), proto);
+                Ok((*ret, IR::Call(ptr!(IR::Load(mangle)), args_ir)))
             }
         }
     }
