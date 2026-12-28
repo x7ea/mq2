@@ -12,13 +12,21 @@ impl Expr {
     }
 
     fn infer(&self, ctx: &mut Context) -> Result<Type, CompileError> {
+        macro_rules! query {
+            ($bind: expr, $key: ident) => {
+                match $bind {
+                    Expr::$key(value) => Ok(value),
+                    _ => Err(CompileError::Undefined(String::from(stringify!($key)))),
+                }
+            };
+        }
         match self {
             Expr::Integer(_) => Ok(Type::Integer),
             Expr::Float(_) => Ok(Type::Float),
             Expr::Add(n, m) => {
                 let n = n.infer(ctx)?;
                 let m = m.infer(ctx)?;
-                n.equal(m, ctx)
+                n.equal(m, ctx.local)
             }
             Expr::Variable(name) => match ctx.var.get(name) {
                 Some(typ) => Ok(typ.clone()),
@@ -30,21 +38,23 @@ impl Expr {
                 }
             },
             Expr::Let(name, value, expr) => match *name.clone() {
-                Expr::Variable(name) => transaction!(ctx.var, {
-                    let value = value.infer(ctx)?;
-                    ctx.var.insert(name.clone(), value);
+                Expr::Variable(name) => transaction!(ctx.local.var, {
+                    let typ = value.infer(ctx)?;
+                    let id = ctx.local.var.len();
+                    ctx.local.var.push(typ.clone());
+                    ctx.local.scope.insert(name, (typ, id));
                     expr.infer(ctx)?
                 }),
-                Expr::Apply(name, args) => {
+                Expr::Apply(name, args) => transaction!(ctx.local.var, {
                     let name = query!(*name, Variable)?;
-                    let typ = transaction!(*ctx, {
+                    let typ = transaction!(ctx.local, {
                         let ret = value.infer(ctx)?;
                         let args = remap!(args, |x| Ok(x.infer(ctx)?.unify(ctx)));
                         Type::Function(Box::new(ret), args)
                     })?;
-                    ctx.var.insert(name, typ.clone());
-                    expr.infer(ctx)
-                }
+                    ctx.local.scope.insert(name, typ.clone());
+                    expr.infer(ctx)?
+                }),
                 _ => todo!(),
             },
             _ => todo!(),
@@ -53,7 +63,7 @@ impl Expr {
 }
 
 impl Type {
-    fn equal(&self, other: Type, ctx: &mut Scope) -> Option<Type> {
+    fn equal(&self, other: Type, ctx: &mut Lexical) -> Result<Type, CompileError> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
             (Type::Variable(n), Type::Variable(m)) if n == m => Ok(other),
@@ -61,16 +71,16 @@ impl Type {
                 ctx.bind.insert(n.to_string(), typ.clone());
                 Ok(typ.clone())
             }
-            _ => None,
+            (n, m) => Err(CompileError::Mismatch(n.clone(), m.clone())),
         }
     }
 
-    fn unify(&self, ctx: &mut Scope) -> Type {
+    fn unify(&self, ctx: &mut Lexical) -> Type {
         let Type::Variable(name) = self else {
             return self.clone();
         };
         match ctx.bind.get(&name.to_string()) {
-            Ok(typ) => typ.clone(),
+            Some(typ) => typ.clone(),
             _ => self.clone(),
         }
     }
