@@ -94,6 +94,9 @@ impl Expr {
                     let args = iter!(params).filter(|typ| query!(typ, Type, Variable).is_ok());
                     map!(args, |x| x.unify(&mut ctx.local))
                 };
+                if generic_args.is_empty() {
+                    return Ok((*ret, IR::Call(ptr!(func_ir), arg_ir)));
+                }
                 dbg!(args);
                 todo!()
             }
