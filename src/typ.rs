@@ -53,7 +53,7 @@ impl Expr {
                     let name = query!(*name, Variable)?;
                     let typ = transaction!(ctx.local, {
                         let ret = value.infer(ctx)?;
-                        let args = remap!(args, |x| Ok(x.infer(ctx)?.unify(ctx)));
+                        let args = remap!(args, |x| Ok(x.infer(ctx)?.unify(&mut ctx.local)));
                         Type::Function(Box::new(ret), args)
                     })?;
                     bind!(name, typ);
