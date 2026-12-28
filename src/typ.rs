@@ -20,6 +20,13 @@ impl Expr {
                 }
             };
         }
+        macro_rules! bind {
+            ($name: expr, $typ: expr) => {{
+                let id = ctx.local.var.len();
+                ctx.local.var.push($typ.clone());
+                ctx.local.scope.insert($name, ($typ, id));
+            }};
+        }
         match self {
             Expr::Integer(_) => Ok(Type::Integer),
             Expr::Float(_) => Ok(Type::Float),
