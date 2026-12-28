@@ -96,13 +96,13 @@ impl Expr {
                 {
                     return Err(err);
                 }
-                let generic_args = map!(iter!(params).filter(|typ| typ.is_variable()), |x| x
-                    .unify(&mut ctx.local));
-                if generic_args.is_empty() {
+                let check = |x: Type| x.unify(&mut ctx.local);
+                let generic = map!(iter!(params).filter(Type::is_variable), check);
+                if generic.is_empty() {
                     return Ok((*ret, IR::Call(ptr!(func_ir), args_ir)));
                 }
                 let (params, body) = ctx.template[&name].clone();
-                let name = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
+                let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
                 let _typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
                     for (name, (typ, _)) in iter!(params).zip(args) {
