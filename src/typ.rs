@@ -138,8 +138,8 @@ impl Type {
         let Type::Variable(name) = self else {
             return self.clone();
         };
-        match ctx.bind.get(&name.to_string()) {
-            Some(typ) => typ.clone(),
+        match ctx.bind.get(&name.to_string()).cloned() {
+            Some(typ) => typ.unify(ctx),
             _ => self.clone(),
         }
     }
