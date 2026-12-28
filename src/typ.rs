@@ -44,7 +44,7 @@ impl Expr {
                 let ((n, lhs), (m, rhs)) = (n.infer(ctx)?, m.infer(ctx)?);
                 let typ = n.equal(m, &mut ctx.local)?;
                 let val = (ptr!(lhs), ptr!(rhs));
-                Ok((typ, IR::Add(typ.lower(), val)))
+                Ok((typ.clone(), IR::Add(typ.lower(), val)))
             }
             Expr::Variable(name) => match ctx.local.scope.get(&name) {
                 Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
