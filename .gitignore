@@ -1,0 +1,10 @@
+/target
+main.asm
+main.o
+main
+main.ml
+main.obj
+main.exe
+main.ilk
+main.pdb
+file.txt
