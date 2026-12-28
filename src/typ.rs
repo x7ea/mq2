@@ -28,6 +28,29 @@ impl Expr {
                 (ret, IR::Block(vec![$a, b_ir]))
             }};
         }
+        macro_rules! mono {
+            ($name: expr, $args: expr, $body: expr) => {{
+                transaction!(ctx.local, {
+                    for arg in &$args {
+                        let name = arg.as_variable().ok_or(Err::Invalid)?;
+                        let typ = Type::Variable(ctx.local.idx);
+                        bind!(name.clone(), typ.clone());
+                        ctx.local.idx += 1;
+                    }
+                    let (ret, ir) = $body.infer(ctx)?;
+                    let var = {
+                        let args = remap!($args, |x| x.infer(ctx));
+                        map!(args, |(x, _)| x.unify(&mut ctx.local))
+                    };
+                    let func = {
+                        let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
+                        Frame::new($name.clone(), var.len(), count!(ctx.local.var, lower), ir)
+                    };
+                    ctx.define.insert($name.clone(), func);
+                    ret
+                })
+            }};
+        }
         match self.clone() {
             Expr::Integer(i) => Ok((Type::Integer, IR::Integer(i))),
             Expr::Float(i) => Ok((Type::Float, IR::Float(i))),
@@ -97,14 +120,9 @@ impl Expr {
                 }
                 let mangle = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
 
-                let mut proto = ctx.define[&name].clone();
-                proto.name = mangle.clone();
-                for ((var, _), (typ, _)) in
-                    proto.var.clone().as_slice()[..proto.argc].iter().zip(args)
-                {
-                    proto.var[var] = typ.lower();
-                }
-                ctx.define.insert(mangle.clone(), proto);
+                let (args, body) = ctx.template[&name].clone();
+                let _ret = mono!(mangle, args, body);
+
                 Ok((*ret, IR::Call(ptr!(IR::Load(mangle)), args_ir)))
             }
         }
