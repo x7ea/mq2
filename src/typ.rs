@@ -30,15 +30,15 @@ impl Expr {
                 ctx.local.scope.insert($name, (typ, id));
             }};
         }
-        match self {
+        match self.clone() {
             Expr::Integer(i) => Ok((Type::Integer, IR::Integer(i))),
             Expr::Float(i) => Ok((Type::Float, IR::Float(i))),
             Expr::Add(n, m) => {
-                let n = n.infer(ctx)?;
-                let m = m.infer(ctx)?;
-                n.equal(m, &mut ctx.local)
+                let ((n, lhs), (m, rhs)) = (n.infer(ctx)?, m.infer(ctx)?);
+                let typ = n.equal(m, &mut ctx.local)?;
+                (typ, IR::Add(typ.lower(), (ptr!(lhs), ptr!(rhs))))
             }
-            Expr::Variable(name) => match ctx.local.scope.get(name) {
+            Expr::Variable(name) => match ctx.local.scope.get(&name) {
                 Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
                 None => {
                     let typ = Type::Variable(ctx.local.idx);
