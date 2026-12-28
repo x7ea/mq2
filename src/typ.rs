@@ -76,7 +76,7 @@ impl Expr {
                 };
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
-                let arg_ir: Vec<(BasicType, IR)> = map!(args, lower);
+                let args_ir: Vec<(BasicType, IR)> = map!(args, lower);
 
                 let check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
                 if let Some(err) = iter!(args).zip(params.clone()).find_map(check) {
@@ -87,8 +87,15 @@ impl Expr {
                     map!(args, |x| x.unify(&mut ctx.local))
                 };
                 if generic_args.is_empty() {
-                    return Ok((*ret, IR::Call(ptr!(func_ir), arg_ir)));
+                    return Ok((*ret, IR::Call(ptr!(func_ir), args_ir)));
                 }
+
+                let typ = map!(generic_args, |typ| asm!("_{typ:?}")).concat();
+
+                let func = {
+                    let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
+                    Frame::new(name.clone(), args.len(), count!(ctx.local.var, lower), ir)
+                };
                 dbg!(args);
                 todo!()
             }
