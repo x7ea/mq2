@@ -86,6 +86,11 @@ impl Expr {
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
                 let arg_typ: Vec<Type> = map!(args, |(typ, _)| typ);
                 let arg_ir: Vec<(BasicType, IR)> = map!(args, lower);
+
+                if iter!(arg_typ)
+                    .zip(params)
+                    .all(|(n, m)| n.equal(m, &mut ctx.local).is_ok())
+                {}
                 todo!()
             }
         }
