@@ -116,14 +116,13 @@ impl Expr {
                     map!(args, |x| x.unify(&mut ctx.local))
                 };
                 if generic_args.is_empty() {
-                    return Ok((*ret, IR::Call(ptr!(func_ir), args_ir)));
+                    Ok((*ret, IR::Call(ptr!(func_ir), args_ir)))
+                } else {
+                    let name = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
+                    let (args, body) = ctx.template[&name].clone();
+                    let _ret = mono!(name, args, body);
+                    Ok((*ret, IR::Call(ptr!(IR::Load(name)), args_ir)))
                 }
-                let mangle = name.clone() + &map!(generic_args, |typ| asm!("_{typ:?}")).concat();
-
-                let (args, body) = ctx.template[&name].clone();
-                let _ret = mono!(mangle, args, body);
-
-                Ok((*ret, IR::Call(ptr!(IR::Load(mangle)), args_ir)))
             }
         }
     }
