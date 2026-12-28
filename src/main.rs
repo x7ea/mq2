@@ -27,6 +27,7 @@ pub enum Expr {
 #[derive(Clone, Debug, Default)]
 pub struct Context {
     local: Lexical,
+    def: Map<(Vec<Expr>, Expr)>,
     code: Map<Frame>,
 }
 
