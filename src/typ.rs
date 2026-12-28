@@ -41,12 +41,7 @@ impl Expr {
                     Ok((typ.clone(), IR::Load(name.to_string())))
                 }
                 Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
-                None => {
-                    let typ = Type::Variable(ctx.local.idx);
-                    bind!(name.clone(), typ.clone());
-                    ctx.local.idx += 1;
-                    self.infer(ctx)
-                }
+                None => Err(CompileError::Undefined(name)),
             },
             Expr::Let(name, value, expr) => match *name.clone() {
                 Expr::Variable(name) => transaction!(ctx.local.var, {
