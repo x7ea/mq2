@@ -42,7 +42,7 @@ pub struct Lexical {
 type Map<T> = IndexMap<String, T>;
 type Define = IndexMap<(String, usize), Vec<(Vec<String>, Expr)>>;
 
-#[derive(Clone, Debug, Eq, Hash)]
+#[derive(Clone, Debug)]
 pub enum Type {
     Any,
     Integer,
