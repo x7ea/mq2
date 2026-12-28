@@ -31,8 +31,7 @@ impl Expr {
         macro_rules! mono {
             ($name: expr, $args: expr, $body: expr) => {{
                 transaction!(ctx.local, {
-                    ctx.local.var.clear();
-                    ctx.local.scope.clear();
+                    (ctx.local.var.clear(), ctx.local.scope.clear());
                     for arg in &$args {
                         let name = arg.as_variable().ok_or(Err::Invalid)?;
                         let typ = Type::Variable(ctx.local.idx);
