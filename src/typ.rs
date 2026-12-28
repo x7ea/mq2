@@ -116,6 +116,7 @@ impl Type {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
             (Type::Variable(n), Type::Variable(m)) if n == m => Ok(other),
+            (Type::Variable(_), Type::Variable(_)) => Err(Err::Mismatch(self.clone(), other)),
             (Type::Variable(n), typ) | (typ, Type::Variable(n)) => {
                 ctx.bind.insert(n.to_string(), typ.clone());
                 Ok(typ.clone())
