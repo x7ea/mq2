@@ -84,13 +84,14 @@ impl Expr {
                 };
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
-                let arg_typ: Vec<Type> = map!(args, |(typ, _)| typ);
                 let arg_ir: Vec<(BasicType, IR)> = map!(args, lower);
 
-                if iter!(arg_typ)
+                if iter!(args)
                     .zip(params)
-                    .all(|(n, m)| n.equal(m, &mut ctx.local).is_ok())
-                {}
+                    .all(|((n, _), m)| n.equal(m, &mut ctx.local).is_ok())
+                {
+                    let args = { map!(args, |(x, _)| x.unify(&mut ctx.local)) };
+                }
                 todo!()
             }
         }
