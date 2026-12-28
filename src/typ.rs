@@ -37,6 +37,9 @@ impl Expr {
                 Ok((typ.clone(), IR::Add(typ.lower(), val)))
             }
             Expr::Variable(name) => match ctx.local.scope.get(&name) {
+                Some((typ @ Type::Function(_, _, _), _)) => {
+                    Ok((typ.clone(), IR::Load(name.to_string())))
+                }
                 Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
                 None => {
                     let typ = Type::Variable(ctx.local.idx);
