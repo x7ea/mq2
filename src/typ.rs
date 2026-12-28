@@ -90,8 +90,10 @@ impl Expr {
                 if let Some(err) = iter!(args).zip(params.clone()).find_map(check) {
                     return Err(err);
                 }
-                let generic = iter!(params).filter(|typ| query!(typ, Type, Variable).is_ok());
-                let args = map!(generic, |x| x.unify(&mut ctx.local));
+                let generic_args = {
+                    let args = iter!(params).filter(|typ| query!(typ, Type, Variable).is_ok());
+                    map!(args, |x| x.unify(&mut ctx.local))
+                };
                 dbg!(args);
                 todo!()
             }
