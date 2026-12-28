@@ -1,1 +1,1 @@
-let i(n, m) = n + 1 in i(1, 2)
+let i(n) = n + 1 in i(1)
