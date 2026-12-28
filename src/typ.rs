@@ -56,7 +56,7 @@ impl Expr {
                         let args = remap!(args, |x| Ok(x.infer(ctx)?.unify(ctx)));
                         Type::Function(Box::new(ret), args)
                     })?;
-                    bind!(name, typ.clone());
+                    bind!(name, typ);
                     expr.infer(ctx)?
                 }),
                 _ => todo!(),
