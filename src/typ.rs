@@ -102,22 +102,22 @@ impl Expr {
                     let check = |x: Type| x.unify(&mut ctx.local);
                     map!(iter!(params).filter(Type::is_variable), check)
                 };
-                let args_ir: Vec<(BasicType, IR)> = map!(args, lower);
                 if generic.is_empty() {
-                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
+                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), map!(args, lower))));
                 }
 
                 let (params, body) = ctx.template[name].clone();
                 let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
                 let _typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
-                    for (name, (typ, _)) in iter!(params).zip(args) {
+                    for (name, (typ, _)) in iter!(params).zip(&args) {
                         let name = name.as_variable().ok_or(Err::Invalid)?;
                         bind!(name.clone(), typ.clone());
                     }
                     mono!(name, params, body)
                 })?;
-                Ok((*ret.clone(), IR::Call(ptr!(IR::Load(name)), args_ir)))
+                let ir = IR::Call(ptr!(IR::Load(name)), map!(args, lower));
+                Ok((*ret.clone(), ir))
             }
         }
     }
