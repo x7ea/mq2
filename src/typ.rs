@@ -13,9 +13,9 @@ impl Expr {
 
     fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), CompileError> {
         macro_rules! query {
-            ($bind: expr, $key: ident) => {
+            ($bind: expr, $class: ident, $key: ident) => {
                 match $bind {
-                    Expr::$key(value) => Ok(value),
+                    $class::$key(value) => Ok(value),
                     _ => Err(CompileError::Undefined(String::from(stringify!($key)))),
                 }
             };
@@ -59,7 +59,7 @@ impl Expr {
                     block!(IR::Store(bind!(name, typ), ptr!(ir)), expr)
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
-                    let name = query!(*name, Variable)?;
+                    let name = query!(*name, Expr, Variable)?;
                     let typ = transaction!(ctx.local, {
                         let (ret, ir) = value.infer(ctx)?;
                         let args = {
@@ -87,10 +87,11 @@ impl Expr {
                 let arg_ir: Vec<(BasicType, IR)> = map!(args, lower);
 
                 if iter!(args)
-                    .zip(params)
+                    .zip(params.clone())
                     .all(|((n, _), m)| n.equal(m, &mut ctx.local).is_ok())
                 {
-                    let args = map!(args, |(x, _)| x.unify(&mut ctx.local));
+                    let generic = iter!(params).filter(|typ| query!(typ, Type, Variable).is_ok());
+                    let args = map!(generic, |x| x.unify(&mut ctx.local));
                     dbg!(args);
                 }
                 todo!()
