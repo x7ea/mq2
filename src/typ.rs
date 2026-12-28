@@ -67,8 +67,8 @@ impl Expr {
                             let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
                             Frame::new(name.clone(), var.len(), count!(ctx.local.var, lower), ir)
                         };
-                        ctx.def.insert(name.clone(), (args, *value));
                         ctx.code.insert(name.clone(), func);
+                        ctx.def.insert(name.clone(), (args, *value));
                         Type::Function(name.clone(), Box::new(ret), var)
                     })?;
                     bind!(name.clone(), typ);
