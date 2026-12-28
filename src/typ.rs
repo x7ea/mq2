@@ -33,23 +33,20 @@ impl Expr {
             Expr::Add(n, m) => {
                 let n = n.infer(ctx)?;
                 let m = m.infer(ctx)?;
-                n.equal(m, ctx.local)
+                n.equal(m, &mut ctx.local)
             }
-            Expr::Variable(name) => match ctx.var.get(name) {
-                Some(typ) => Ok(typ.clone()),
+            Expr::Variable(name) => match ctx.local.scope.get(name) {
+                Some((typ, _)) => Ok(typ.clone()),
                 None => {
-                    let typ = Type::Variable(ctx.idx);
-                    ctx.var.insert(name.clone(), typ.clone());
-                    ctx.idx += 1;
+                    let typ = Type::Variable(ctx.local.idx);
+                    bind!(name.clone(), typ.clone());
+                    ctx.local.idx += 1;
                     Ok(typ)
                 }
             },
             Expr::Let(name, value, expr) => match *name.clone() {
                 Expr::Variable(name) => transaction!(ctx.local.var, {
-                    let typ = value.infer(ctx)?;
-                    let id = ctx.local.var.len();
-                    ctx.local.var.push(typ.clone());
-                    ctx.local.scope.insert(name, (typ, id));
+                    bind!(name, value.infer(ctx)?);
                     expr.infer(ctx)?
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.var, {
