@@ -29,6 +29,8 @@ impl Expr {
             Expr::parse(src)
         } else if let Ok((func, args)) = surround!(&src, "(", ")") {
             Ok(Expr::Apply(parse!(&func), serial!(&args, Expr::parse)))
+        } else if let Some(src) = surround!("\"", src, "\"") {
+            Ok(Expr::String(src.to_string()))
         } else {
             let name = src.strip_prefix("r#").unwrap_or(&src);
             match name.chars().all(|x| x == '_' || x.is_alphanumeric()) {
