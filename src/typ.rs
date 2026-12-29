@@ -33,7 +33,7 @@ impl Expr {
                 let (ret, ir) = $body.infer(ctx)?;
                 let var = {
                     let args = remap!($args, |x| x.infer(ctx));
-                    map!(args, |(x, _)| x.unify(&mut ctx.local))
+                    map!(args, |(x, _)| x.solve(&mut ctx.local))
                 };
                 let func = {
                     let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
