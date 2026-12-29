@@ -48,6 +48,7 @@ pub enum Type {
     Float,
     Function(String, Box<Type>, Vec<Type>),
     Variable(usize),
+    Callable(Vec<Type>),
     Any,
 }
 
