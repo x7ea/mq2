@@ -35,6 +35,7 @@ pub struct Context {
 pub struct Lexical {
     var: Vec<Type>,
     bind: Map<Type>,
+    lib: Map<Type>,
     scope: Map<(Type, usize)>,
     idx: usize,
 }
