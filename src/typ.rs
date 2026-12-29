@@ -86,24 +86,17 @@ impl Expr {
             },
             Expr::Apply(func, args) => {
                 let (typ, func_ir) = func.infer(ctx)?;
-                let (name, ret, param) = typ.as_function().ok_or(Err::Invalid)?;
-                let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
-
-                if param.len() != args.len() {
-                    return Err(Err::Shortage(param.len(), args.len()));
-                }
-                let mut check = |((n, _), m): ((Type, _), Type)| n.unify(m, &mut ctx.local).err();
-                zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
-
+                let args_ir = map!(args, |(typ, id)| (typ.lower(), id.clone()));
+                let typ = typ.unify(Type::Callable(map!(args, |(x, _)| x)), &mut ctx.local)?;
+                let (name, ret, param) = typ.as_function().ok_or(Err::Invalid)?;
                 let generic = {
                     let check = |x: Type| x.solve(&mut ctx.local);
                     map!(filter!(param, Type::is_variable), check)
                 };
                 if generic.is_empty() {
-                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), map!(args, lower))));
+                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
                 }
-
                 let (params, body) = ctx.template[name].clone();
                 let name = asm!("{name}_{}", map!(generic, |typ| typ.mangle()).concat());
                 let typ = transaction!(ctx.local, {
@@ -116,7 +109,7 @@ impl Expr {
                 })?;
                 println!("{typ:?}");
                 let (_, ret, _) = typ.as_function().ok_or(Err::Invalid)?;
-                let ir = IR::Call(ptr!(IR::Load(name)), map!(args, lower));
+                let ir = IR::Call(ptr!(IR::Load(name)), args_ir);
                 Ok((*ret.clone(), ir))
             }
         }
