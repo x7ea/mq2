@@ -46,6 +46,7 @@ impl Expr {
         match self.clone() {
             Expr::Integer(i) => Ok((Type::Integer, IR::Integer(i))),
             Expr::Float(i) => Ok((Type::Float, IR::Float(i))),
+            Expr::String(i) => Ok((Type::String, IR::String(i))),
             Expr::Add(n, m) => {
                 let (n, lhs) = n.infer(ctx)?;
                 let (m, rhs) = m.infer(ctx)?;
@@ -79,6 +80,12 @@ impl Expr {
                     ctx.local.lib.insert(name.clone(), typ);
                     expr.infer(ctx)?
                 }),
+                Expr::String(name) => transaction!(ctx.local.scope, {
+                    let (typ, _) = value.infer(ctx)?;
+                    ctx.extrn.insert(name.clone());
+                    ctx.local.lib.insert(name, Type::Symbol(ptr!(typ)));
+                    expr.infer(ctx)?
+                }),
                 _ => todo!(),
             },
             Expr::Apply(func, args) => {
@@ -109,6 +116,7 @@ impl Expr {
                 let ir = IR::Call(ptr!(IR::Load(name)), args_ir);
                 Ok((*ret.clone(), ir))
             }
+            Expr::Kind(typ) => Ok((typ.clone(), IR::Null)),
         }
     }
 }
