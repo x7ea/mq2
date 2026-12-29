@@ -102,7 +102,7 @@ impl Expr {
                 }
 
                 let (params, body) = ctx.template[name].clone();
-                let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
+                let name = name.clone() + &map!(generic, |typ| typ.mangle()).concat();
                 let typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
                     for (name, (typ, _)) in zip!(params, args) {
@@ -155,8 +155,10 @@ impl Type {
 
     fn mangle(&self) -> String {
         match self {
-            Type::Function(_, ret, args) => ret.mangle() + &map!(args, |x| x.mangle()).concat(),
-            _ => asm!("{:.1}", asm!("{self:?}")),
+            Type::Function(_, ret, args) => {
+                asm!("f{}{}", ret.mangle(), map!(args, |x| x.mangle()).concat())
+            }
+            _ => asm!("{:.1}", asm!("{self:?}").to_lowercase()),
         }
     }
 }
