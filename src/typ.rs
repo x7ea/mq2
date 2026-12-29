@@ -63,8 +63,8 @@ impl Expr {
             Expr::Let(name, value, expr) => match *name.clone() {
                 Expr::Variable(name) => transaction!(ctx.local.scope, {
                     let (typ, ir) = value.infer(ctx)?;
-                    let id = bind!(name, typ);
-                    block!(IR::Store(id, ptr!(ir)), expr)
+                    let stackframe_offset = bind!(name, typ);
+                    block!(IR::Store(stackframe_offset, ptr!(ir)), expr)
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.scope, {
                     let name = name.as_variable().ok_or(Err::Invalid)?;
