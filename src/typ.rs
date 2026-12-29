@@ -100,14 +100,12 @@ impl Expr {
                 let Type::Function(name, ret, param) = expect else {
                     return Err(CompileError::Solve(typ));
                 };
-                let generic = {
-                    let check = |x: Type| x.solve(&mut ctx.local);
-                    map!(filter!(param, Type::is_variable), check)
-                };
+                let check = |x: Type| x.solve(&mut ctx.local);
+                let generic = map!(filter!(param, Type::is_variable), check);
                 if generic.is_empty() {
                     return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
                 }
-                let (params, body) = ctx.template[name].clone();
+                let (params, body) = ctx.template[&name].clone();
                 let name = asm!("{name}_{}", map!(generic, |typ| typ.mangle()).concat());
                 let typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
