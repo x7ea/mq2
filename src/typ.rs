@@ -97,7 +97,9 @@ impl Expr {
                 if let Type::Symbol(ret) = expect {
                     return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
                 };
-                let (name, ret, param) = expect.as_function().ok_or(CompileError::Solve(typ))?;
+                let Type::Function(name, ret, param) = expect else {
+                    return Err(CompileError::Solve(typ));
+                };
                 let generic = {
                     let check = |x: Type| x.solve(&mut ctx.local);
                     map!(filter!(param, Type::is_variable), check)
