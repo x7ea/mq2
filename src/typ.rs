@@ -114,6 +114,7 @@ impl Expr {
                     }
                     mono!(name, params, body)
                 })?;
+                println!("{typ:?}");
                 let (_, ret, _) = typ.as_function().ok_or(Err::Invalid)?;
                 let ir = IR::Call(ptr!(IR::Load(name)), map!(args, lower));
                 Ok((*ret.clone(), ir))
