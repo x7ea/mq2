@@ -39,7 +39,9 @@ impl Expr {
                     let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
                     Frame::new($name.clone(), var.len(), count!(ctx.local.var, lower), ir)
                 };
-                ctx.define.insert($name.clone(), func);
+                if filter!(var, Type::is_variable).is_empty() {
+                    ctx.define.insert($name.clone(), func);
+                }
                 ctx.template.insert($name.clone(), ($args, $body));
                 Type::Function($name.clone(), Box::new(ret), var)
             }};
@@ -94,7 +96,7 @@ impl Expr {
 
                 let generic = {
                     let check = |x: Type| x.unify(&mut ctx.local);
-                    map!(iter!(param).filter(Type::is_variable), check)
+                    map!(filter!(param, Type::is_variable), check)
                 };
                 if generic.is_empty() {
                     return Ok((*ret.clone(), IR::Call(ptr!(func_ir), map!(args, lower))));
@@ -185,6 +187,10 @@ macro_rules! map {
 #[macro_export]
 macro_rules! remap {
     ($x: expr, $f: expr) => {{ iter!($x).map($f).collect::<Result<Vec<_>, _>>()? }};
+}
+#[macro_export]
+macro_rules! filter {
+    ($x: expr, $f: expr) => {{ iter!($x).filter($f).collect::<Vec<_>>() }};
 }
 #[macro_export]
 macro_rules! iter {
