@@ -86,18 +86,24 @@ impl Expr {
             },
             Expr::Apply(func, args) => {
                 let (typ, func_ir) = func.infer(ctx)?;
-                let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
-                let args_ir = map!(args, |(typ, id)| (typ.lower(), id.clone()));
-                let expect = Type::Function(String::new(), ptr!(Type::Any), map!(args, |(x, _)| x));
-                let typ = typ.unify(expect, &mut ctx.local)?;
                 let (name, ret, param) = typ.as_function().ok_or(Err::Invalid)?;
+                let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
+                let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
+
+                if param.len() != args.len() {
+                    return Err(Err::Shortage(param.len(), args.len()));
+                }
+                let mut check = |((n, _), m): ((Type, _), Type)| n.unify(m, &mut ctx.local).err();
+                zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
+
                 let generic = {
                     let check = |x: Type| x.solve(&mut ctx.local);
                     map!(filter!(param, Type::is_variable), check)
                 };
                 if generic.is_empty() {
-                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
+                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), map!(args, lower))));
                 }
+
                 let (params, body) = ctx.template[name].clone();
                 let name = asm!("{name}_{}", map!(generic, |typ| typ.mangle()).concat());
                 let typ = transaction!(ctx.local, {
@@ -110,7 +116,7 @@ impl Expr {
                 })?;
                 println!("{typ:?}");
                 let (_, ret, _) = typ.as_function().ok_or(Err::Invalid)?;
-                let ir = IR::Call(ptr!(IR::Load(name)), args_ir);
+                let ir = IR::Call(ptr!(IR::Load(name)), map!(args, lower));
                 Ok((*ret.clone(), ir))
             }
         }
@@ -121,14 +127,6 @@ impl Type {
     fn unify(&self, other: Type, ctx: &mut Lexical) -> Result<Type, Err> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
-            (Type::Function(_, _, args), Type::Function(_, _, param)) => {
-                if param.len() != args.len() {
-                    return Err(Err::Shortage(param.len(), args.len()));
-                }
-                let mut check = |(n, m): (Type, Type)| n.unify(m, ctx).err();
-                zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
-                Ok(self.clone())
-            }
             (Type::Variable(n), Type::Variable(m)) if n == m => Ok(other),
             (Type::Variable(n), Type::Variable(_)) => {
                 ctx.bind.insert(n.to_string(), other.clone());
@@ -138,7 +136,6 @@ impl Type {
                 ctx.bind.insert(n.to_string(), typ.clone());
                 Ok(typ.clone())
             }
-            (Type::Any, typ) | (typ, Type::Any) => Ok(typ.clone()),
             (n, m) => Err(Err::Mismatch(n.clone(), m.clone())),
         }
     }
