@@ -61,11 +61,12 @@ impl Expr {
                 None => Err(Err::Undefined(name)),
             },
             Expr::Let(name, value, expr) => match *name.clone() {
-                Expr::Variable(name) => transaction!(ctx.local.var, {
+                Expr::Variable(name) => transaction!(ctx.local.scope, {
                     let (typ, ir) = value.infer(ctx)?;
-                    block!(IR::Store(bind!(name, typ), ptr!(ir)), expr)
+                    let id = bind!(name, typ);
+                    block!(IR::Store(id, ptr!(ir)), expr)
                 }),
-                Expr::Apply(name, args) => transaction!(ctx.local.var, {
+                Expr::Apply(name, args) => transaction!(ctx.local.scope, {
                     let name = name.as_variable().ok_or(Err::Invalid)?;
                     let typ = transaction!(ctx.local, {
                         (ctx.local.var.clear(), ctx.local.scope.clear());
