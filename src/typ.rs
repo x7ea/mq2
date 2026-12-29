@@ -76,7 +76,6 @@ impl Expr {
                         mono!(name, args, *value)
                     })?;
                     bind!(name.clone(), typ);
-                    dbg!(&ctx.local.scope);
                     expr.infer(ctx)?
                 }),
                 _ => todo!(),
