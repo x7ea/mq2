@@ -141,6 +141,7 @@ impl Type {
                 ctx.bind.insert(n.to_string(), typ.clone());
                 Ok(typ.clone())
             }
+            (Type::Any, typ) | (typ, Type::Any) => Ok(typ.clone()),
             (n, m) => Err(Err::Mismatch(n.clone(), m.clone())),
         }
     }
