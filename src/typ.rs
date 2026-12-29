@@ -78,6 +78,7 @@ impl Expr {
                         }
                         mono!(name, args, *value)
                     })?;
+                    println!("{typ:?}");
                     ctx.local.scope.insert(name.clone(), (typ, 0));
                     expr.infer(ctx)?
                 }),
