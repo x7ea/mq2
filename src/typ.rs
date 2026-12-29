@@ -128,6 +128,9 @@ impl Type {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
             (Type::Function(_, _, args), Type::Function(_, _, param)) => {
+                if param.len() != args.len() {
+                    return Err(Err::Shortage(param.len(), args.len()));
+                }
                 let mut check = |(n, m): (Type, Type)| n.unify(m, ctx).err();
                 zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
                 Ok(self.clone())
