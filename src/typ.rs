@@ -52,7 +52,7 @@ impl Expr {
             Expr::Add(n, m) => {
                 let (n, lhs) = n.infer(ctx)?;
                 let (m, rhs) = m.infer(ctx)?;
-                let typ = n.equal(m, &mut ctx.local)?;
+                let typ = n.unify(m, &mut ctx.local)?;
                 Ok((typ.clone(), IR::Add(typ.lower(), (ptr!(lhs), ptr!(rhs)))))
             }
             Expr::Variable(name) => match ctx.local.scope.get(&name) {
@@ -91,7 +91,7 @@ impl Expr {
                 if param.len() != args.len() {
                     return Err(Err::Shortage(param.len(), args.len()));
                 }
-                let mut check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
+                let mut check = |((n, _), m): ((Type, _), Type)| n.unify(m, &mut ctx.local).err();
                 zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
 
                 let generic = {
@@ -121,7 +121,7 @@ impl Expr {
 }
 
 impl Type {
-    fn equal(&self, other: Type, ctx: &mut Lexical) -> Result<Type, Err> {
+    fn unify(&self, other: Type, ctx: &mut Lexical) -> Result<Type, Err> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
             (Type::Variable(n), Type::Variable(m)) if n == m => Ok(other),
