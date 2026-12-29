@@ -55,6 +55,7 @@ impl Expr {
             }
             Expr::Variable(name) => match (ctx.local.scope.get(&name), ctx.local.lib.get(&name)) {
                 (None, Some(typ @ Type::Function(_, _, _))) => Ok((typ.clone(), IR::Load(name))),
+                (None, Some(typ @ Type::Symbol(_))) => Ok((typ.clone(), IR::Load(name))),
                 (Some((typ, id)), None) => Ok((typ.clone(), IR::Load(id.to_string()))),
                 _ => Err(CompileError::Undefined(name)),
             },
@@ -80,7 +81,7 @@ impl Expr {
                     ctx.local.lib.insert(name.clone(), typ);
                     expr.infer(ctx)?
                 }),
-                Expr::String(name) => transaction!(ctx.local.scope, {
+                Expr::String(name) => transaction!(ctx.local.lib, {
                     let (typ, _) = value.infer(ctx)?;
                     ctx.extrn.insert(name.clone());
                     ctx.local.lib.insert(name, Type::Symbol(ptr!(typ)));
@@ -125,6 +126,8 @@ impl Type {
     fn unify(&self, other: Type, ctx: &mut Lexical) -> Result<Type, CompileError> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
+            (typ @ Type::Symbol(_), Type::Callable(_))
+            | (Type::Callable(_), typ @ Type::Symbol(_)) => Ok(typ.clone()),
             (typ @ Type::Function(_, _, param), Type::Callable(args))
             | (Type::Callable(args), typ @ Type::Function(_, _, param)) => {
                 if param.len() != args.len() {
