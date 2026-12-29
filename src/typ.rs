@@ -90,9 +90,10 @@ impl Expr {
                     return Err(Err::Shortage(params.len(), args.len()));
                 }
                 let check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
-                if let Some(unify) = iter!(args).zip(params.clone()).find_map(check) {
-                    return Err(unify);
-                }
+                match iter!(args).zip(params.clone()).find_map(check) {
+                    Some(mismatch) => return Err(mismatch),
+                    _ => (),
+                };
                 let generic = {
                     let check = |x: Type| x.unify(&mut ctx.local);
                     map!(iter!(params).filter(Type::is_variable), check)
