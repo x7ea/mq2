@@ -93,7 +93,6 @@ impl Expr {
                 if let Some(unify) = iter!(args).zip(params.clone()).find_map(check) {
                     return Err(unify);
                 }
-
                 let generic = {
                     let check = |x: Type| x.unify(&mut ctx.local);
                     map!(iter!(params).filter(Type::is_variable), check)
