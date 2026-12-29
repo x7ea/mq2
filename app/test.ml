@@ -1,6 +1,8 @@
 let add(n, m) = n + m in
 let inc(n) = add(n, 1) in
 
+let _ = puts("Hello, world!") in
+
 let i(n) = n in
 let k(n, m) = n in
 
