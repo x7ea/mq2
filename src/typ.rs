@@ -104,7 +104,7 @@ impl Expr {
 
                 let (params, body) = ctx.template[name].clone();
                 let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
-                let _typ = transaction!(ctx.local, {
+                let typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
                     for (name, (typ, _)) in iter!(params).zip(&args) {
                         let name = name.as_variable().ok_or(Err::Invalid)?;
@@ -112,6 +112,7 @@ impl Expr {
                     }
                     mono!(name, params, body)
                 })?;
+                let (_, ret, _) = typ.as_function().ok_or(Err::Invalid)?;
                 let ir = IR::Call(ptr!(IR::Load(name)), map!(args, lower));
                 Ok((*ret.clone(), ir))
             }
