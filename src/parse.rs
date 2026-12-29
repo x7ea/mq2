@@ -8,6 +8,8 @@ impl Expr {
             Ok(Expr::Integer(int))
         } else if let Ok(float) = src.parse() {
             Ok(Expr::Float(float))
+        } else if let Ok(typ) = Type::parse(&src) {
+            Ok(Expr::Kind(typ))
         } else if let Some(src) = prefix!("let", src) {
             let (bind, expr) = split!(src, " in")?;
             let (name, value) = split!(&bind, " = ")?;
