@@ -76,6 +76,7 @@ impl Expr {
                         mono!(name, args, *value)
                     })?;
                     bind!(name.clone(), typ);
+                    dbg!(&ctx.local.scope);
                     expr.infer(ctx)?
                 }),
                 _ => todo!(),
@@ -125,7 +126,7 @@ impl Type {
             (Type::Variable(n), Type::Variable(m)) if n == m => Ok(other),
             (Type::Variable(n), Type::Variable(_)) => {
                 ctx.bind.insert(n.to_string(), other.clone());
-                Ok(self.clone())
+                Ok(other.clone())
             }
             (Type::Variable(n), typ) | (typ, Type::Variable(n)) => {
                 ctx.bind.insert(n.to_string(), typ.clone());
