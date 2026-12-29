@@ -104,7 +104,7 @@ impl Expr {
                 let name = name.clone() + &map!(generic, |typ| asm!("_{typ:?}")).concat();
                 let typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
-                    for (name, (typ, _)) in iter!(params).zip(&args) {
+                    for (name, (typ, _)) in zip!(params, args) {
                         let name = name.as_variable().ok_or(Err::Invalid)?;
                         bind!(name.clone(), typ.clone());
                     }
