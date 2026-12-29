@@ -1,8 +1,7 @@
 use crate::*;
-type Err = CompileError;
 
 impl Expr {
-    pub fn compile(&self, abi: ABIConfig) -> Result<String, Err> {
+    pub fn compile(&self, abi: ABIConfig) -> Result<String, CompileError> {
         let mut ctx = Context::default();
         let entry_point = {
             let main = Expr::Apply(var!("main"), vec![]);
@@ -12,7 +11,7 @@ impl Expr {
         Ok(Assembly::new(IndexSet::new(), map!(ctx.define, |(_, x)| x), abi).emit())
     }
 
-    fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), Err> {
+    fn infer(&self, ctx: &mut Context) -> Result<(Type, IR), CompileError> {
         macro_rules! bind {
             ($name: expr, $typ: expr) => {{
                 let typ = $typ.clone();
@@ -31,19 +30,17 @@ impl Expr {
         macro_rules! mono {
             ($name: expr, $args: expr, $body: expr) => {{
                 let (ret, ir) = $body.infer(ctx)?;
-                let var = {
-                    let args = remap!($args, |x| x.infer(ctx));
-                    map!(args, |(x, _)| x.solve(&mut ctx.local))
-                };
+                let args = remap!($args, |x| x.infer(ctx));
+                let args = map!(args, |(x, _)| x.solve(&mut ctx.local));
                 let func = {
                     let lower = |(id, typ): (usize, Type)| (id.to_string(), typ.lower());
-                    Frame::new($name.clone(), var.len(), count!(ctx.local.var, lower), ir)
+                    Frame::new($name.clone(), args.len(), count!(ctx.local.var, lower), ir)
                 };
-                if filter!(var, Type::is_variable).is_empty() {
+                if filter!(args, Type::is_variable).is_empty() {
                     ctx.define.insert($name.clone(), func);
                 }
                 ctx.template.insert($name.clone(), ($args, $body));
-                Type::Function($name.clone(), Box::new(ret), var)
+                Type::Function($name.clone(), Box::new(ret), args)
             }};
         }
         match self.clone() {
@@ -58,7 +55,7 @@ impl Expr {
             Expr::Variable(name) => match (ctx.local.scope.get(&name), ctx.local.lib.get(&name)) {
                 (None, Some(typ @ Type::Function(_, _, _))) => Ok((typ.clone(), IR::Load(name))),
                 (Some((typ, id)), None) => Ok((typ.clone(), IR::Load(id.to_string()))),
-                _ => Err(Err::Undefined(name)),
+                _ => Err(CompileError::Undefined(name)),
             },
             Expr::Let(name, value, expr) => match *name.clone() {
                 Expr::Variable(name) => transaction!(ctx.local.scope, {
@@ -67,11 +64,11 @@ impl Expr {
                     block!(IR::Store(stackframe_offset, ptr!(ir)), expr)
                 }),
                 Expr::Apply(name, args) => transaction!(ctx.local.scope, {
-                    let name = name.as_variable().ok_or(Err::Invalid)?;
+                    let name = name.as_variable().ok_or(CompileError::Invalid)?;
                     let typ = transaction!(ctx.local, {
                         (ctx.local.var.clear(), ctx.local.scope.clear());
                         for arg in &args {
-                            let name = arg.as_variable().ok_or(Err::Invalid)?;
+                            let name = arg.as_variable().ok_or(CompileError::Invalid)?;
                             let typ = Type::Variable(ctx.local.idx);
                             bind!(name.clone(), typ.clone());
                             ctx.local.idx += 1;
@@ -89,7 +86,7 @@ impl Expr {
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
                 let args_ir = map!(args, |(typ, id)| (typ.lower(), id.clone()));
                 let expect = typ.unify(Type::Callable(map!(args, |(x, _)| x)), &mut ctx.local)?;
-                let (name, ret, param) = expect.as_function().ok_or(Err::Unknown(typ))?;
+                let (name, ret, param) = expect.as_function().ok_or(CompileError::Solve(typ))?;
                 let generic = {
                     let check = |x: Type| x.solve(&mut ctx.local);
                     map!(filter!(param, Type::is_variable), check)
@@ -102,13 +99,13 @@ impl Expr {
                 let typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
                     for (name, (typ, _)) in zip!(params, args) {
-                        let name = name.as_variable().ok_or(Err::Invalid)?;
+                        let name = name.as_variable().ok_or(CompileError::Invalid)?;
                         bind!(name.clone(), typ.clone());
                     }
                     mono!(name, params, body)
                 })?;
                 println!("{typ:?}");
-                let (_, ret, _) = typ.as_function().ok_or(Err::Invalid)?;
+                let (_, ret, _) = typ.as_function().ok_or(CompileError::Invalid)?;
                 let ir = IR::Call(ptr!(IR::Load(name)), args_ir);
                 Ok((*ret.clone(), ir))
             }
@@ -117,13 +114,13 @@ impl Expr {
 }
 
 impl Type {
-    fn unify(&self, other: Type, ctx: &mut Lexical) -> Result<Type, Err> {
+    fn unify(&self, other: Type, ctx: &mut Lexical) -> Result<Type, CompileError> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
             (typ @ Type::Function(_, _, param), Type::Callable(args))
             | (Type::Callable(args), typ @ Type::Function(_, _, param)) => {
                 if param.len() != args.len() {
-                    return Err(Err::Shortage(param.len(), args.len()));
+                    return Err(CompileError::Shortage(param.len(), args.len()));
                 }
                 zip!(args, param)
                     .find_map(|(n, m)| n.unify(m, ctx).err())
@@ -139,7 +136,7 @@ impl Type {
                 ctx.bind.insert(n.to_string(), typ.clone());
                 Ok(typ.clone())
             }
-            (n, m) => Err(Err::Mismatch(n.clone(), m.clone())),
+            (n, m) => Err(CompileError::Mismatch(n.clone(), m.clone())),
         }
     }
 
@@ -173,7 +170,7 @@ impl Type {
 macro_rules! transaction {
     ($ctx: expr, $inner_process: block) => {{
         let temp = $ctx.clone();
-        let ret = (|| Ok::<_, Err>($inner_process))();
+        let ret = (|| Ok::<_, CompileError>($inner_process))();
         $ctx = temp;
         ret
     }};
