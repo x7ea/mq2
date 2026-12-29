@@ -18,16 +18,19 @@ pub enum Expr {
     // Literal
     Integer(i64),
     Float(f64),
+    String(String),
     Variable(String),
     Apply(Box<Expr>, Vec<Expr>),
     Let(Box<Expr>, Box<Expr>, Box<Expr>),
     Add(Box<Expr>, Box<Expr>),
+    Kind(Type),
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct Context {
     local: Lexical,
     template: Map<(Vec<Expr>, Expr)>,
+    extrn: IndexSet<String>,
     define: Map<Frame>,
 }
 
@@ -46,10 +49,11 @@ type Map<T> = IndexMap<String, T>;
 pub enum Type {
     Integer,
     Float,
-    Function(String, Box<Type>, Vec<Type>),
+    String,
     Variable(usize),
+    Symbol(Box<Type>),
+    Function(String, Box<Type>, Vec<Type>),
     Callable(Vec<Type>),
-    Any,
 }
 
 #[derive(Clone, Debug)]
