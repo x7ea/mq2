@@ -88,8 +88,8 @@ impl Expr {
                 let (typ, func_ir) = func.infer(ctx)?;
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
                 let args_ir = map!(args, |(typ, id)| (typ.lower(), id.clone()));
-                let typ = typ.unify(Type::Callable(map!(args, |(x, _)| x)), &mut ctx.local)?;
-                let (name, ret, param) = typ.as_function().ok_or(Err::Invalid)?;
+                let expect = typ.unify(Type::Callable(map!(args, |(x, _)| x)), &mut ctx.local)?;
+                let (name, ret, param) = expect.as_function().ok_or(Err::Invalid)?;
                 let generic = {
                     let check = |x: Type| x.solve(&mut ctx.local);
                     map!(filter!(param, Type::is_variable), check)
