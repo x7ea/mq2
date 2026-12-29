@@ -94,6 +94,9 @@ impl Expr {
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
                 let args_ir = map!(args, |(typ, id)| (typ.lower(), id.clone()));
                 let expect = typ.unify(Type::Callable(map!(args, |(x, _)| x)), &mut ctx.local)?;
+                if let Type::Symbol(ret) = expect {
+                    return Ok((*ret.clone(), IR::Call(ptr!(func_ir), args_ir)));
+                };
                 let (name, ret, param) = expect.as_function().ok_or(CompileError::Solve(typ))?;
                 let generic = {
                     let check = |x: Type| x.solve(&mut ctx.local);
