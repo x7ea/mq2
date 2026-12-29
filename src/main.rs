@@ -44,11 +44,11 @@ type Map<T> = IndexMap<String, T>;
 
 #[derive(Clone, Debug, EnumIs, EnumAs)]
 pub enum Type {
-    Any,
     Integer,
     Float,
     Function(String, Box<Type>, Vec<Type>),
     Variable(usize),
+    Any,
 }
 
 #[derive(Clone, Debug)]
