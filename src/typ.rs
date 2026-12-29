@@ -89,10 +89,8 @@ impl Expr {
                 if params.len() != args.len() {
                     return Err(Err::Shortage(params.len(), args.len()));
                 }
-                if let Some(unify) = iter!(args)
-                    .zip(params.clone())
-                    .find_map(|((n, _), m)| n.equal(m, &mut ctx.local).err())
-                {
+                let check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
+                if let Some(unify) = iter!(args).zip(params.clone()).find_map(check) {
                     return Err(unify);
                 }
 
