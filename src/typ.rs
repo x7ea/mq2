@@ -127,6 +127,11 @@ impl Type {
     fn unify(&self, other: Type, ctx: &mut Lexical) -> Result<Type, Err> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
+            (Type::Function(_, _, args), Type::Function(_, _, param)) => {
+                let mut check = |(n, m): (Type, Type)| n.unify(m, ctx).err();
+                zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
+                Ok(self.clone())
+            }
             (Type::Variable(n), Type::Variable(m)) if n == m => Ok(other),
             (Type::Variable(n), Type::Variable(_)) => {
                 ctx.bind.insert(n.to_string(), other.clone());
