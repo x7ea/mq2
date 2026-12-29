@@ -86,16 +86,11 @@ impl Expr {
             },
             Expr::Apply(func, args) => {
                 let (typ, func_ir) = func.infer(ctx)?;
-                let (name, ret, param) = typ.as_function().ok_or(Err::Invalid)?;
-                let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
-
-                if param.len() != args.len() {
-                    return Err(Err::Shortage(param.len(), args.len()));
-                }
-                let mut check = |((n, _), m): ((Type, _), Type)| n.unify(m, &mut ctx.local).err();
-                zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
-
+                let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
+                let expect = Type::Function(String::new(), ptr!(Type::Any), map!(args, |(x, _)| x));
+                let typ = typ.unify(expect, &mut ctx.local)?;
+                let (name, ret, param) = typ.as_function().ok_or(Err::Invalid)?;
                 let generic = {
                     let check = |x: Type| x.solve(&mut ctx.local);
                     map!(filter!(param, Type::is_variable), check)
