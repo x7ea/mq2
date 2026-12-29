@@ -127,7 +127,8 @@ impl Type {
     fn unify(&self, other: Type, ctx: &mut Lexical) -> Result<Type, Err> {
         match (self, &other) {
             (Type::Integer, Type::Integer) | (Type::Float, Type::Float) => Ok(other),
-            (typ @ Type::Function(_, _, param), Type::Callable(args)) => {
+            (typ @ Type::Function(_, _, param), Type::Callable(args))
+            | (Type::Callable(args), typ @ Type::Function(_, _, param)) => {
                 if param.len() != args.len() {
                     return Err(Err::Shortage(param.len(), args.len()));
                 }
