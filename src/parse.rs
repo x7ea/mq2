@@ -48,6 +48,7 @@ impl Type {
         match src.trim() {
             "Int" => Ok(Type::Integer),
             "Float" => Ok(Type::Float),
+            "Str" => Ok(Type::String),
             src => Err(ParseError::Unknown(src.to_owned())),
         }
     }
