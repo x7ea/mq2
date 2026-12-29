@@ -91,10 +91,9 @@ impl Expr {
                 }
                 let mut check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
                 zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
-                let generic = {
-                    let check = |x: Type| x.unify(&mut ctx.local);
-                    map!(iter!(param).filter(Type::is_variable), check)
-                };
+
+                let check = |x: Type| x.unify(&mut ctx.local);
+                let generic = map!(iter!(param).filter(Type::is_variable), check);
                 if generic.is_empty() {
                     return Ok((*ret.clone(), IR::Call(ptr!(func_ir), map!(args, lower))));
                 }
