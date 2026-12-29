@@ -102,7 +102,7 @@ impl Expr {
                 }
 
                 let (params, body) = ctx.template[name].clone();
-                let name = name.clone() + &map!(generic, |typ| typ.mangle()).concat();
+                let name = asm!("{name}_{}", map!(generic, |typ| typ.mangle()).concat());
                 let typ = transaction!(ctx.local, {
                     (ctx.local.var.clear(), ctx.local.scope.clear());
                     for (name, (typ, _)) in zip!(params, args) {
