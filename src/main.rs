@@ -57,7 +57,7 @@ pub enum CompileError {
     Shortage(usize, usize),
     Undefined(String),
     Mismatch(Type, Type),
-    Unknown(Type),
+    Solve(Type),
     Invalid,
 }
 
