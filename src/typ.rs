@@ -159,7 +159,8 @@ impl Type {
 
     fn mangle(&self) -> String {
         match self {
-            Type::Function(_, ret, args) => ret.mangle() + &map!(args, |x| x.mangle()).concat(),
+            Type::Variable(i) => i.to_string(),
+            Type::Function(sig, _, _) => sig.clone(),
             _ => asm!("{:.1}", asm!("{self:?}").to_lowercase()),
         }
     }
