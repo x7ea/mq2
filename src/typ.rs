@@ -55,10 +55,10 @@ impl Expr {
                 let typ = n.unify(m, &mut ctx.local)?;
                 Ok((typ.clone(), IR::Add(typ.lower(), (ptr!(lhs), ptr!(rhs)))))
             }
-            Expr::Variable(name) => match ctx.local.scope.get(&name) {
-                Some((typ @ Type::Function(_, _, _), _)) => Ok((typ.clone(), IR::Load(name))),
-                Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
-                None => Err(Err::Undefined(name)),
+            Expr::Variable(name) => match (ctx.local.scope.get(&name), ctx.local.lib.get(&name)) {
+                (None, Some(typ @ Type::Function(_, _, _))) => Ok((typ.clone(), IR::Load(name))),
+                (Some((typ, id)), None) => Ok((typ.clone(), IR::Load(id.to_string()))),
+                _ => Err(Err::Undefined(name)),
             },
             Expr::Let(name, value, expr) => match *name.clone() {
                 Expr::Variable(name) => transaction!(ctx.local.scope, {
@@ -79,7 +79,7 @@ impl Expr {
                         mono!(name, args, *value)
                     })?;
                     println!("{typ:?}");
-                    ctx.local.scope.insert(name.clone(), (typ, 0));
+                    ctx.local.lib.insert(name.clone(), typ);
                     expr.infer(ctx)?
                 }),
                 _ => todo!(),
