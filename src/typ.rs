@@ -95,7 +95,7 @@ impl Expr {
                 zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
 
                 let generic = {
-                    let check = |x: Type| x.unify(&mut ctx.local);
+                    let check = |x: Type| x.solve(&mut ctx.local);
                     map!(filter!(param, Type::is_variable), check)
                 };
                 if generic.is_empty() {
@@ -137,12 +137,12 @@ impl Type {
         }
     }
 
-    fn unify(&self, ctx: &mut Lexical) -> Type {
+    fn solve(&self, ctx: &mut Lexical) -> Type {
         let Type::Variable(name) = self else {
             return self.clone();
         };
         match ctx.bind.get(&name.to_string()).cloned() {
-            Some(typ) => typ.unify(ctx),
+            Some(typ) => typ.solve(ctx),
             _ => self.clone(),
         }
     }
