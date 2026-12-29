@@ -82,21 +82,18 @@ impl Expr {
             },
             Expr::Apply(func, args) => {
                 let (typ, func_ir) = func.infer(ctx)?;
-                let (name, ret, params) = typ.as_function().ok_or(Err::Invalid)?;
+                let (name, ret, param) = typ.as_function().ok_or(Err::Invalid)?;
                 let lower = |(t, x): (Type, IR)| (t.lower(), x.clone());
                 let args: Vec<(Type, IR)> = remap!(args, |x| x.infer(ctx));
 
-                if params.len() != args.len() {
-                    return Err(Err::Shortage(params.len(), args.len()));
+                if param.len() != args.len() {
+                    return Err(Err::Shortage(param.len(), args.len()));
                 }
-                let check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
-                match iter!(args).zip(params.clone()).find_map(check) {
-                    Some(mismatch) => return Err(mismatch),
-                    _ => (),
-                };
+                let mut check = |((n, _), m): ((Type, _), Type)| n.equal(m, &mut ctx.local).err();
+                zip!(args, param).find_map(&mut check).map_or(Ok(()), Err)?;
                 let generic = {
                     let check = |x: Type| x.unify(&mut ctx.local);
-                    map!(iter!(params).filter(Type::is_variable), check)
+                    map!(iter!(param).filter(Type::is_variable), check)
                 };
                 if generic.is_empty() {
                     return Ok((*ret.clone(), IR::Call(ptr!(func_ir), map!(args, lower))));
@@ -186,6 +183,10 @@ macro_rules! remap {
 #[macro_export]
 macro_rules! iter {
     ($x: expr) => {{ $x.clone().into_iter() }};
+}
+#[macro_export]
+macro_rules! zip {
+    ($x: expr, $y: expr) => {{ iter!($x).zip($y.clone()) }};
 }
 
 #[macro_export]
