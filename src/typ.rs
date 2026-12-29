@@ -71,8 +71,7 @@ impl Expr {
                         (ctx.local.var.clear(), ctx.local.scope.clear());
                         for arg in &args {
                             let name = arg.as_variable().ok_or(CompileError::Invalid)?;
-                            let typ = Type::Variable(ctx.local.idx);
-                            bind!(name.clone(), typ.clone());
+                            bind!(name.clone(), Type::Variable(ctx.local.idx));
                             ctx.local.idx += 1;
                         }
                         mono!(name, args, *value)
