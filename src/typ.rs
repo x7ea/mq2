@@ -54,9 +54,7 @@ impl Expr {
                 Ok((typ.clone(), IR::Add(typ.lower(), (ptr!(lhs), ptr!(rhs)))))
             }
             Expr::Variable(name) => match ctx.local.scope.get(&name) {
-                Some((typ @ Type::Function(_, _, _), _)) => {
-                    Ok((typ.clone(), IR::Load(name.to_string())))
-                }
+                Some((typ @ Type::Function(_, _, _), _)) => Ok((typ.clone(), IR::Load(name))),
                 Some((typ, id)) => Ok((typ.clone(), IR::Load(id.to_string()))),
                 None => Err(Err::Undefined(name)),
             },
