@@ -48,10 +48,10 @@ impl Expr {
             Expr::Integer(i) => Ok((Type::Integer, IR::Integer(i))),
             Expr::Float(i) => Ok((Type::Float, IR::Float(i))),
             Expr::Add(n, m) => {
-                let ((n, lhs), (m, rhs)) = (n.infer(ctx)?, m.infer(ctx)?);
+                let (n, lhs) = n.infer(ctx)?;
+                let (m, rhs) = m.infer(ctx)?;
                 let typ = n.equal(m, &mut ctx.local)?;
-                let val = (ptr!(lhs), ptr!(rhs));
-                Ok((typ.clone(), IR::Add(typ.lower(), val)))
+                Ok((typ.clone(), IR::Add(typ.lower(), (ptr!(lhs), ptr!(rhs)))))
             }
             Expr::Variable(name) => match ctx.local.scope.get(&name) {
                 Some((typ @ Type::Function(_, _, _), _)) => {
