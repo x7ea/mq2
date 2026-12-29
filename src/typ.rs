@@ -145,13 +145,18 @@ impl Type {
             _ => self.clone(),
         }
     }
-}
 
-impl Type {
     fn lower(&self) -> BasicType {
         match self {
             Type::Float => BasicType::Float,
             _ => BasicType::Integer,
+        }
+    }
+
+    fn mangle(&self) -> String {
+        match self {
+            Type::Function(_, ret, args) => ret.mangle() + &map!(args, |x| x.mangle()).concat(),
+            _ => asm!("{:.1}", asm!("{self:?}")),
         }
     }
 }
